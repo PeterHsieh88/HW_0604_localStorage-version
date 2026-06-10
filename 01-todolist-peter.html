@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Todo List 待辦事項管理</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-light">
+    <div class="container py-5">
+      <!-- 標題區 -->
+      <div class="row mb-4">
+        <div class="col text-center">
+          <h1 class="fw-bold">Todo List</h1>
+          <p class="text-muted">
+            使用 JavaScript 與 Bootstrap 製作待辦事項管理
+          </p>
+        </div>
+      </div>
+
+      <!-- 主要內容 -->
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="card shadow-sm">
+            <div
+              class="card-header bg-primary text-white d-flex justify-content-between align-items-center"
+            >
+              <h5 class="mb-0">待辦事項管理</h5>
+
+              <!-- 開啟新增 Modal -->
+              <button
+                id="create-todo-btn"
+                type="button"
+                class="btn btn-light btn-sm"
+                data-bs-toggle="modal"
+                data-bs-target="#todo-modal"
+              >
+                新增待辦
+              </button>
+            </div>
+
+            <div class="card-body">
+              <!-- 狀態統計區 -->
+              <div
+                class="d-flex justify-content-between align-items-center mb-3"
+              >
+                <span class="badge text-bg-secondary">
+                  全部：<span id="total-count">999</span>
+                </span>
+
+                <span class="badge text-bg-success">
+                  已完成：<span id="done-count">999</span>
+                </span>
+
+                <span class="badge text-bg-warning">
+                  未完成：<span id="undone-count">999</span>
+                </span>
+              </div>
+
+              <!-- 待辦清單 -->
+              <ul id="todo-list" class="list-group">
+                <!-- 未完成項目 -->
+              </ul>
+            </div>
+
+            <div class="card-footer text-muted text-center">
+              這是一個前端靜態畫面，下一步會加入 JavaScript CRUD 功能
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Todo Modal -->
+    <div
+      class="modal fade"
+      id="todo-modal"
+      tabindex="-1"
+      aria-labelledby="todo-modal-label"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 class="modal-title fs-5" id="todo-modal-label">新增待辦事項</h1>
+
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="todo-title" class="form-label"> 待辦事項名稱 </label>
+              <input
+                type="text"
+                class="form-control"
+                id="todo-title"
+                placeholder="請輸入待辦事項"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="todo-description" class="form-label">
+                備註說明
+              </label>
+              <textarea
+                class="form-control"
+                id="todo-description"
+                rows="3"
+                placeholder="可以輸入補充說明，非必填"
+              ></textarea>
+            </div>
+
+            <div class="form-check">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="todo-is-done"
+              />
+              <label class="form-check-label" for="todo-is-done">
+                是否已完成
+              </label>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              取消
+            </button>
+
+            <button type="button" id="save-todo-btn" class="btn btn-primary">
+              儲存
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+
+  <script>
+    const todoListObj = document.querySelector("#todo-list");
+    const totalCount = document.querySelector("#total-count");
+    const doneCount = document.querySelector("#done-count");
+    const undoneCount = document.querySelector("#undone-count");
+    const saveBtn = document.querySelector("#save-todo-btn");
+    const createBtn = document.querySelector("#create-todo-btn");
+    const toDoTitle = document.querySelector("#todo-title");
+    const toDoNote = document.querySelector("#todo-description");
+    const toDoIsDone = document.querySelector("#todo-is-done");
+    const myModalEl = document.getElementById(`todo-modal`);
+    const MyModal = new bootstrap.Modal("#todo-modal");
+    const MyModalTitle = document.querySelector("#todo-modal-label");
+
+    let todoList = [
+      {
+        id: "1",
+        name: "學習 DOM 操作",
+        note: "",
+        isDone: false,
+      },
+      {
+        id: "2",
+        name: "練習 Bootstrap Modal",
+        note: "",
+        isDone: true,
+      },
+      {
+        id: "3",
+        name: "學習 DOM 功能",
+        note: "",
+        isDone: false,
+      },
+    ];
+
+    // let isEditMode = false;
+    let editToDoItem = null;
+
+    const storeKey = "my-store-key";
+    function saveStorage() {
+      const json = JSON.stringify(todoList);
+      localStorage.setItem(storeKey, json);
+    }
+
+    function getStorage() {
+      const json = localStorage.getItem(storeKey);
+      if (!json) {
+        todoList = [];
+        return;
+      }
+      todoList = JSON.parse(json);
+    }
+
+    window.addEventListener("load", () => {
+      getStorage();
+      renderingStatus();
+      renderingItem();
+    });
+
+    function renderingItem() {
+      todoListObj.innerHTML = "";
+      todoList.forEach((todoItem) => {
+        //將會依據內容物而變得" "設定為變數
+        const elementId = `${todoItem.id}`;
+
+        // ----- 抓取checkBox&內容DOM -----
+        const inputCheck = document.createElement("input");
+        inputCheck.classList.add("form-check-input", "me-2");
+        inputCheck.setAttribute("type", "checkbox");
+        inputCheck.setAttribute("id", elementId);
+
+        const label = document.createElement("label");
+        label.setAttribute("for", elementId);
+        label.textContent = todoItem.name;
+
+        if (todoItem.isDone) {
+          inputCheck.setAttribute("checked", true);
+          label.classList.add("text-decoration-line-through", "text-muted");
+        }
+
+        inputCheck.addEventListener("change", (e) => {
+          // if (e.target.checked) {
+          //   label.classList.add("text-decoration-line-through", "text-muted");
+          // } else {
+          //   label.classList.remove(
+          //     "text-decoration-line-through",
+          //     "text-muted",
+          //   );
+          // }
+          //上方可以省略用renderingItem()代替，因為在內已經放上checked後的class了
+
+          //狀態資料要修改
+          todoItem.isDone = !todoItem.isDone;
+          console.log(todoItem);
+          saveStorage();
+          getStorage();
+          renderingStatus();
+          renderingItem();
+        });
+
+        //將元素加到div中
+        const contentDiv = document.createElement("div");
+        contentDiv.append(inputCheck, label);
+
+        // ----- 抓取編輯&刪除DOM -----
+        const editBtn = document.createElement("button");
+        editBtn.classList.add(
+          "btn",
+          "btn-sm",
+          "btn-outline-warning",
+          "me-2",
+          "edit-todo-btn",
+        );
+        editBtn.setAttribute("type", "button");
+        editBtn.setAttribute("data-id", elementId);
+        // 也可以這樣寫
+        // editBtn.dataset.id = `item-${todoItem.id}` //可以寫elementId嗎?
+        editBtn.textContent = "編輯";
+
+        editBtn.addEventListener("click", () => {
+          MyModalTitle.textContent = "編輯待辦事項";
+          const theId = editBtn.getAttribute("data-id");
+          // console.log(theId);
+          const theToDoItem = todoList.find((item) => item.id == theId);
+          // console.log(theToDoItem);
+          //把資料帶進編輯後的輸入框!!!
+          toDoTitle.value = theToDoItem.name;
+          toDoNote.value = theToDoItem.note;
+          toDoIsDone.checked = theToDoItem.isDone;
+          editToDoItem = theToDoItem;
+          // isEditMode = true;
+          MyModal.show();
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.classList.add(
+          "btn",
+          "btn-sm",
+          "btn-outline-danger",
+          "delete-todo-btn",
+        );
+        deleteBtn.setAttribute("data-id", elementId);
+        deleteBtn.textContent = "刪除";
+
+        deleteBtn.addEventListener("click", () => {
+          const idx = todoList.indexOf(todoItem);
+          // console.log(idx);
+          todoList.splice(idx, 1);
+          saveStorage();
+          getStorage();
+          renderingItem();
+          renderingStatus();
+        });
+
+        const btnGroupDiv = document.createElement("div");
+        btnGroupDiv.append(editBtn, deleteBtn);
+
+        const liGroup = document.createElement("li");
+        liGroup.classList.add(
+          "list-group-item",
+          "d-flex",
+          "justify-content-between",
+          "align-items-center",
+        );
+
+        liGroup.append(contentDiv, btnGroupDiv);
+        todoListObj.append(liGroup);
+      });
+    }
+
+    function renderingStatus() {
+      totalCount.textContent = todoList.length;
+      doneCount.textContent = todoList.filter((item) => item.isDone).length;
+      undoneCount.textContent = todoList.filter((item) => !item.isDone).length;
+      saveStorage();
+      getStorage();
+    }
+
+    saveBtn.addEventListener("click", () => {
+      if (editToDoItem) {
+        editToDoItem.name = toDoTitle.value;
+        editToDoItem.note = toDoNote.value;
+        editToDoItem.isDone = toDoIsDone.checked;
+        saveStorage();
+        getStorage();
+        renderingItem();
+        renderingStatus();
+        MyModal.hide();
+        return;
+      }
+      const todoItem = {
+        id: radomId(),
+        name: toDoTitle.value,
+        note: toDoNote.value,
+        isDone: toDoIsDone.checked,
+      };
+      todoList.push(todoItem);
+      // console.table(todoList);
+      saveStorage();
+      getStorage();
+      renderingStatus();
+      renderingItem();
+      MyModal.hide();
+    });
+
+    function radomId() {
+      return crypto.randomUUID();
+    }
+
+    myModalEl.addEventListener("hidden.bs.modal", () => {
+      toDoTitle.value = "";
+      toDoNote.value = "";
+      toDoIsDone.checked = false;
+      MyModalTitle.textContent = "新增待辦事項";
+      editToDoItem = null;
+      // isEditMode = false;
+    });
+  </script>
+</html>
